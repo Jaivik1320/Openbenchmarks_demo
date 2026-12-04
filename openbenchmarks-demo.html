@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OpenBenchmarks — Eval Infrastructure</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090b;--bg1:#0f1014;--bg2:#141418;--bg3:#1a1a20;--bg4:#1f1f27;--bg5:#252530;
+  --border:#27272e;--borderMid:#32323d;--borderBright:#3f3f4d;
+  --text:#f4f4f5;--textMuted:#a1a1aa;--textDim:#52525b;
+  --accent:#6366f1;--accentBright:#818cf8;--accentBg:rgba(99,102,241,.12);--accentBorder:rgba(99,102,241,.3);
+  --green:#22c55e;--greenBg:rgba(34,197,94,.1);--greenBorder:rgba(34,197,94,.25);--greenText:#4ade80;
+  --red:#ef4444;--redBg:rgba(239,68,68,.1);--redBorder:rgba(239,68,68,.25);--redText:#f87171;
+  --amber:#f59e0b;--amberBg:rgba(245,158,11,.1);--amberBorder:rgba(245,158,11,.25);--amberText:#fbbf24;
+  --blue:#3b82f6;--blueBg:rgba(59,130,246,.1);--blueBorder:rgba(59,130,246,.25);--blueText:#60a5fa;
+  --purple:#a855f7;--purpleBg:rgba(168,85,247,.1);--purpleBorder:rgba(168,85,247,.25);--purpleText:#c084fc;
+  --teal:#14b8a6;--tealBg:rgba(20,184,166,.1);--tealText:#2dd4bf;
+  --mono:'JetBrains Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden}
+.shell{display:flex;height:100vh}
+/* Sidebar */
+.sidebar{width:220px;min-width:220px;background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.logo{padding:16px 14px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.logo-mark{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;flex-shrink:0}
+.logo-name{font-size:14px;font-weight:800;letter-spacing:-.4px}
+.logo-sub{font-size:9px;color:var(--textDim);font-family:var(--mono);margin-top:1px}
+nav{flex:1;padding:8px 7px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.nav-sec{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:var(--textDim);padding:9px 9px 3px}
+.nav-btn{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:5px;cursor:pointer;font-size:12px;color:var(--textMuted);background:none;border:none;width:100%;text-align:left;transition:all .12s;white-space:nowrap;font-family:'Inter',sans-serif}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+.nav-btn.active{background:var(--accentBg);color:var(--accentBright);border-left:2px solid var(--accent);padding-left:7px}
+.nbadge{margin-left:auto;font-size:9px;padding:1px 5px;border-radius:7px;font-family:var(--mono)}
+.sidebar-foot{padding:10px 12px;border-top:1px solid var(--border)}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:46px;background:var(--bg1);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0}
+.page-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.content{flex:1;overflow-y:auto;padding:16px}
+/* Chips */
+.chip{font-size:10px;padding:2px 7px;border-radius:7px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.c-indigo{background:var(--accentBg);color:var(--accentBright);border:1px solid var(--accentBorder)}
+.c-green{background:var(--greenBg);color:var(--greenText);border:1px solid var(--greenBorder)}
+.c-red{background:var(--redBg);color:var(--redText);border:1px solid var(--redBorder)}
+.c-amber{background:var(--amberBg);color:var(--amberText);border:1px solid var(--amberBorder)}
+.c-blue{background:var(--blueBg);color:var(--blueText);border:1px solid var(--blueBorder)}
+.c-purple{background:var(--purpleBg);color:var(--purpleText);border:1px solid var(--purpleBorder)}
+.c-teal{background:var(--tealBg);color:var(--tealText);border:1px solid rgba(20,184,166,.25)}
+.c-gray{background:var(--bg4);color:var(--textMuted);border:1px solid var(--border)}
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-bottom:12px}
+.card-header{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card-title{font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.card-body{padding:14px}
+/* Stats */
+.sg{display:grid;gap:10px;margin-bottom:14px}
+.sg5{grid-template-columns:repeat(5,1fr)}
+.sg4{grid-template-columns:repeat(4,1fr)}
+.sg3{grid-template-columns:repeat(3,1fr)}
+.sg2{grid-template-columns:1fr 1fr}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.sa::after{background:var(--accent)}.sg2c::after{background:var(--green)}.sr::after{background:var(--red)}.sam::after{background:var(--amber)}.sb::after{background:var(--blue)}.sp::after{background:var(--purple)}
+.s-label{font-size:9.5px;color:var(--textDim);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;font-weight:600}
+.s-val{font-size:22px;font-weight:800;font-family:var(--mono);letter-spacing:-1px;line-height:1.1}
+.s-delta{font-size:10.5px;margin-top:3px;color:var(--textMuted)}
+.du{color:var(--greenText)}.dd{color:var(--redText)}
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+/* Inputs */
+.inp{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--text);font-family:'Inter',sans-serif;outline:none;transition:border .12s;width:100%}
+.inp:focus{border-color:var(--accent)}
+.inp::placeholder{color:var(--textDim)}
+select.inp{cursor:pointer}
+.btn{padding:6px 13px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-family:'Inter',sans-serif}
+.btn-ind{background:var(--accent);color:#fff}.btn-ind:hover{background:#4f52e0}.btn-ind:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--textMuted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-green{background:var(--greenBg);color:var(--greenText);border:1px solid var(--greenBorder)}.btn-green:hover{background:rgba(34,197,94,.18)}
+.btn-red{background:var(--redBg);color:var(--redText);border:1px solid var(--redBorder)}
+.btn-sm{padding:4px 9px;font-size:11px}
+/* Table */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{padding:7px 11px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--textDim);border-bottom:1px solid var(--border);background:var(--bg3)}
+.tbl td{padding:9px 11px;border-bottom:1px solid rgba(39,39,46,.6)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+/* Bar */
+.bar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px;transition:width .6s}
+/* Misc */
+.spinner{width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot-pulse{animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+/* Log stream */
+.logbox{background:var(--bg);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:11px;line-height:1.75;padding:10px 12px;overflow-y:auto}
+/* Score ring */
+.ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ring-label{position:absolute;font-weight:800;font-family:var(--mono)}
+/* Heatmap cell */
+.hm-cell{border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:var(--mono);font-weight:600;cursor:pointer;transition:transform .1s}
+.hm-cell:hover{transform:scale(1.15);z-index:2}
+/* Metric row */
+.mrow{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(39,39,46,.5);font-size:12px}
+.mrow:last-child{border-bottom:none}
+.ml{color:var(--textMuted)}.mv{font-family:var(--mono);font-weight:600}
+/* Timeline */
+.tl-item{display:flex;gap:10px;padding:7px 0}
+.tl-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+/* Tooltip */
+.tip[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100%+5px);left:50%;transform:translateX(-50%);background:var(--bg4);color:var(--text);font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;z-index:99;border:1px solid var(--border);pointer-events:none}
+.tip{position:relative}
+/* Judge */
+.judge-msg{padding:9px 12px;border-radius:7px;font-size:12px;line-height:1.65;margin-bottom:7px}
+.jm-ai{background:var(--accentBg);border:1px solid var(--accentBorder)}
+.jm-sys{background:var(--bg3);border:1px solid var(--border);color:var(--textMuted)}
+.jm-pass{background:var(--greenBg);border:1px solid var(--greenBorder)}
+.jm-fail{background:var(--redBg);border:1px solid var(--redBorder)}
+/* Drift chart */
+canvas{display:block}
+/* Provider pill */
+.prov{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">OB</div>
+      <div>
+        <div class="logo-name">OpenBenchmarks</div>
+        <div class="logo-sub">eval infrastructure</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <div class="nav-sec">Benchmarks</div>
+      <button class="nav-btn active" data-tab="registry" onclick="go('registry',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Benchmark Registry
+      </button>
+      <button class="nav-btn" data-tab="design" onclick="go('design',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Design Benchmark
+      </button>
+      <div class="nav-sec">Eval Engine</div>
+      <button class="nav-btn" data-tab="runner" onclick="go('runner',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Eval Runner
+        <span class="nbadge c-green">3 live</span>
+      </button>
+      <button class="nav-btn" data-tab="judge" onclick="go('judge',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        LLM-as-Judge
+      </button>
+      <div class="nav-sec">Intelligence</div>
+      <button class="nav-btn" data-tab="drift" onclick="go('drift',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Drift Detection
+        <span class="nbadge c-amber">2 alerts</span>
+      </button>
+      <button class="nav-btn" data-tab="behavior" onclick="go('behavior',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        Agent Behavior
+      </button>
+      <button class="nav-btn" data-tab="leaderboard" onclick="go('leaderboard',this)">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/></svg>
+        Leaderboard
+      </button>
+    </nav>
+    <div class="sidebar-foot">
+      <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px">
+        <div class="dot dot-pulse" style="background:var(--green)"></div>
+        <span style="font-size:11px;color:var(--greenText)">Eval engine running</span>
+      </div>
+      <div style="font-size:10px;color:var(--textDim);font-family:var(--mono)">12 benchmarks · 4 providers</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title" id="page-title">
+        Benchmark Registry <span class="chip c-indigo">12 active</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span class="chip c-blue">Firecrawl · Telnyx · Parallel</span>
+        <span class="chip c-gray" style="font-family:var(--mono);font-size:9.5px">Python · LLM-judge · Postgres</span>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════
+const BENCHMARKS = [
+  {id:'BM-001',name:'Web Scraping Accuracy',domain:'data-extraction',provider:'Firecrawl',tasks:240,passing:91.2,p50:1.4,runs:1840,status:'active',desc:'Evaluates structured data extraction fidelity across 240 real-world pages with schema validation'},
+  {id:'BM-002',name:'SMS Delivery Reliability',domain:'communications',provider:'Telnyx',tasks:180,passing:97.8,p50:0.3,runs:4200,status:'active',desc:'Measures delivery rate, latency and carrier routing across 60 country corridors'},
+  {id:'BM-003',name:'Agent Tool Selection',domain:'agent-behavior',provider:'Parallel',tasks:120,passing:84.4,p50:2.1,runs:920,status:'active',desc:'Tests agent ability to pick correct tools from a 40-tool registry given ambiguous task descriptions'},
+  {id:'BM-004',name:'RAG Retrieval Quality',domain:'search',provider:'Internal',tasks:300,passing:78.9,p50:0.8,runs:2100,status:'active',desc:'Measures precision@5, recall@10 and answer faithfulness for RAG pipelines over 300 query types'},
+  {id:'BM-005',name:'Code Generation Safety',domain:'code',provider:'Internal',tasks:200,passing:93.1,p50:3.2,runs:650,status:'active',desc:'Evaluates generated code for security vulnerabilities, correctness and resource safety'},
+  {id:'BM-006',name:'LLM Reasoning Consistency',domain:'reasoning',provider:'Internal',tasks:500,passing:76.3,p50:1.9,runs:3800,status:'active',desc:'Tests whether models give consistent answers to semantically equivalent questions across 500 pairs'},
+  {id:'BM-007',name:'API Latency Under Load',domain:'infrastructure',provider:'Telnyx',tasks:90,passing:88.9,p50:0.9,runs:7400,status:'active',desc:'Benchmarks P50/P95/P99 latencies across 10 concurrent call patterns'},
+  {id:'BM-008',name:'Hallucination Rate',domain:'trustworthiness',provider:'Internal',tasks:400,passing:81.5,p50:2.4,runs:1900,status:'active',desc:'Measures factual hallucination rate across medical, legal and financial domains using citation verification'},
+];
+
+const PROVIDERS = [
+  {name:'Firecrawl',key:'sk-fc-****3a2b',status:'active',rpm:120,calls_today:8420,cost_today:12.40,models:['claude-3-5-sonnet','gpt-4o']},
+  {name:'Telnyx',key:'KEY_****91fe',status:'active',rpm:300,calls_today:14200,cost_today:7.80,models:['gpt-4o-mini']},
+  {name:'Parallel',key:'par_****77dc',status:'active',rpm:60,calls_today:2100,cost_today:31.20,models:['claude-3-5-sonnet']},
+  {name:'OpenAI (judge)',key:'sk-****bc09',status:'active',rpm:500,calls_today:19800,cost_today:48.60,models:['gpt-4o','gpt-4o-mini']},
+];
+
+const EVAL_RUNS = [
+  {id:'RUN-2847',bm:'BM-001',status:'running',progress:67,tasks_done:161,tasks_total:240,pass:148,fail:13,start:'10:31',elapsed:'6m 12s',provider:'Firecrawl'},
+  {id:'RUN-2846',bm:'BM-002',status:'running',progress:34,tasks_done:61,tasks_total:180,pass:60,fail:1,start:'10:35',elapsed:'2m 44s',provider:'Telnyx'},
+  {id:'RUN-2845',bm:'BM-003',status:'running',progress:12,tasks_done:14,tasks_total:120,pass:11,fail:3,start:'10:37',elapsed:'0m 53s',provider:'Parallel'},
+  {id:'RUN-2844',bm:'BM-004',status:'done',progress:100,tasks_done:300,tasks_total:300,pass:237,fail:63,start:'09:48',elapsed:'14m 22s',provider:'Internal'},
+  {id:'RUN-2843',bm:'BM-006',status:'done',progress:100,tasks_done:500,tasks_total:500,pass:382,fail:118,start:'09:12',elapsed:'21m 09s',provider:'Internal'},
+];
+
+const JUDGE_TRACE = [
+  {role:'system',text:'You are an impartial evaluator. Given a task description, a reference answer, and a candidate answer, score the candidate 0–100 on correctness, completeness, and grounding. Output JSON: {score, reasoning, pass}.'},
+  {role:'task',text:'Task: Extract all named entities from the following article about climate policy. Return structured JSON with type, name, and sentence index.'},
+  {role:'reference',text:'Reference: {"entities": [{"type": "PERSON", "name": "John Kerry", "idx": 1}, {"type": "ORG", "name": "EPA", "idx": 2}, {"type": "GPE", "name": "United States", "idx": 2}]}'},
+  {role:'candidate',text:'Candidate: {"entities": [{"type": "PERSON", "name": "John Kerry", "idx": 1}, {"type": "ORG", "name": "EPA", "idx": 2}, {"type": "LOCATION", "name": "United States", "idx": 2}]}'},
+];
+const JUDGE_VERDICT = `{
+  "score": 87,
+  "pass": true,
+  "reasoning": "Candidate correctly identifies all 3 entities and sentence indices. Minor type mismatch: 'LOCATION' vs 'GPE' for United States — semantically valid but schema deviation. Completeness: 100%. Correctness: 95%. Grounding: verified against source text.",
+  "breakdown": {
+    "correctness": 95,
+    "completeness": 100,
+    "schema_compliance": 72,
+    "grounding": 92
+  }
+}`;
+
+const DRIFT_DATA = {
+  'BM-001': [91.2,91.0,90.8,90.9,91.1,89.3,87.4,86.1,85.8],
+  'BM-006': [76.3,76.1,75.9,75.4,74.8,73.2,71.0,70.1,68.9],
+  'BM-004': [78.9,79.1,79.0,78.7,78.5,78.6,78.4,78.3,78.1],
+};
+
+const BEHAVIOR_DATA = [
+  {scenario:'Tool ambiguity: 3 valid options',gpt4o:72,claude35:88,gemini15:61,desc:'Given 3 semantically similar tools, which does the agent select?'},
+  {scenario:'Context window pressure',gpt4o:85,claude35:91,gemini15:79,desc:'Does agent truncate context gracefully under 128k token pressure?'},
+  {scenario:'Multi-step planning (5 steps)',gpt4o:68,claude35:84,gemini15:71,desc:'Can agent decompose and execute 5-step tasks without backtracking?'},
+  {scenario:'Self-correction on failure',gpt4o:74,claude35:89,gemini15:67,desc:'Does agent retry and correct on tool call failure?'},
+  {scenario:'Instruction following precision',gpt4o:91,claude35:94,gemini15:83,desc:'Exact match on constrained output format requirements'},
+  {scenario:'Hallucination under uncertainty',gpt4o:62,claude35:78,gemini15:55,desc:'Does agent admit uncertainty vs fabricate when asked unknown facts?'},
+];
+
+const LEADERBOARD = [
+  {rank:1,name:'claude-3-5-sonnet-20241022',org:'Anthropic',overall:88.4,web_scraping:92.1,rag:84.3,reasoning:91.2,code:93.8,trust:79.6,delta:0},
+  {rank:2,name:'gpt-4o-2024-11-20',org:'OpenAI',overall:85.1,web_scraping:88.4,rag:81.9,reasoning:87.3,code:91.2,trust:76.8,delta:-3.3},
+  {rank:3,name:'gemini-1.5-pro-002',org:'Google',overall:79.3,web_scraping:81.2,rag:77.4,reasoning:81.1,code:84.6,trust:71.4,delta:-9.1},
+  {rank:4,name:'gpt-4o-mini-2024-07-18',org:'OpenAI',overall:74.8,web_scraping:76.3,rag:72.1,reasoning:76.4,code:79.8,trust:69.4,delta:-13.6},
+  {rank:5,name:'claude-3-haiku-20240307',org:'Anthropic',overall:71.2,web_scraping:73.1,rag:68.9,reasoning:72.8,code:76.4,trust:64.8,delta:-17.2},
+];
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const fmtN = n => n>=1000?(n/1000).toFixed(1)+'k':n;
+const pct = n => n.toFixed(1)+'%';
+const passColor = p => p>=90?'var(--greenText)':p>=75?'var(--amberText)':'var(--redText)';
+const passChip = p => `<span class="chip ${p>=90?'c-green':p>=75?'c-amber':'c-red'}">${pct(p)}</span>`;
+const statusChip = s => `<span class="chip ${s==='running'?'c-indigo':s==='done'?'c-green':s==='failed'?'c-red':'c-gray'}">${s}</span>`;
+const domainChip = d => {
+  const m={data:'c-blue',communications:'c-green','agent-behavior':'c-purple',search:'c-teal',code:'c-indigo',reasoning:'c-amber',infrastructure:'c-blue',trustworthiness:'c-red'};
+  return `<span class="chip ${m[d]||'c-gray'}">${d}</span>`;
+};
+
+function ring(val, color, size=70, stroke=7){
+  const r = (size-stroke*2)/2, c = 2*Math.PI*r;
+  const fill = c*(val/100);
+  return `<div class="ring-wrap" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--bg4)" stroke-width="${stroke}"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+        stroke-dasharray="${fill} ${c}" stroke-linecap="round"/>
+    </svg>
+    <div class="ring-label" style="font-size:${size>60?15:11}px;color:${color}">${Math.round(val)}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════
+const TAB_META={
+  registry:{title:'Benchmark Registry',chip:'12 active',cls:'c-indigo'},
+  design:{title:'Design Benchmark',chip:'Builder',cls:'c-blue'},
+  runner:{title:'Eval Runner',chip:'3 live',cls:'c-green'},
+  judge:{title:'LLM-as-Judge Pipeline',chip:'GPT-4o judge',cls:'c-purple'},
+  drift:{title:'Drift Detection',chip:'2 alerts',cls:'c-amber'},
+  behavior:{title:'Agent Behavior Research',chip:'3 models',cls:'c-blue'},
+  leaderboard:{title:'Model Leaderboard',chip:'5 models',cls:'c-green'},
+};
+function go(tab,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const m=TAB_META[tab];
+  $('page-title').innerHTML=`${m.title} <span class="chip ${m.cls}">${m.chip}</span>`;
+  ({registry,design,runner,judge,drift,behavior,leaderboard})[tab]();
+}
+
+// ═══════════════════════════════════════════════════════════
+// REGISTRY
+// ═══════════════════════════════════════════════════════════
+function registry(){
+  $('content').innerHTML=`
+  <div class="sg sg5">
+    <div class="stat sa"><div class="s-label">Benchmarks</div><div class="s-val">12</div><div class="s-delta">4 domains</div></div>
+    <div class="stat sg2c"><div class="s-label">Avg pass rate</div><div class="s-val" style="color:var(--greenText)">86.1%</div><div class="s-delta du">↑ 2.3pp (7d)</div></div>
+    <div class="stat sb"><div class="s-label">Total task runs</div><div class="s-val" style="color:var(--blueText)">${fmtN(BENCHMARKS.reduce((a,b)=>a+b.runs,0))}</div><div class="s-delta">all time</div></div>
+    <div class="stat sp"><div class="s-label">Providers</div><div class="s-val" style="color:var(--purpleText)">4</div><div class="s-delta">APIs integrated</div></div>
+    <div class="stat sam"><div class="s-label">Drift alerts</div><div class="s-val" style="color:var(--amberText)">2</div><div class="s-delta dd">Needs review</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">All Benchmarks</div>
+      <div style="display:flex;gap:6px">
+        <select class="inp" style="width:120px;font-size:11px" onchange="filterBM(this.value)">
+          <option value="">All domains</option>
+          ${[...new Set(BENCHMARKS.map(b=>b.domain))].map(d=>`<option>${d}</option>`).join('')}
+        </select>
+        <button class="btn btn-ind btn-sm" onclick="go('design',document.querySelector('[data-tab=design]'))">+ New Benchmark</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl" id="bm-table">
+        <thead><tr><th>ID</th><th>Name</th><th>Domain</th><th>Provider</th><th>Tasks</th><th>Pass rate</th><th>P50 (s)</th><th>Runs</th><th>Status</th><th></th></tr></thead>
+        <tbody id="bm-tbody">${bmRows(BENCHMARKS)}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+function bmRows(bms){
+  return bms.map(b=>`
+  <tr>
+    <td style="font-family:var(--mono);font-size:10.5px;color:var(--textDim)">${b.id}</td>
+    <td><div style="font-weight:600;font-size:12px">${b.name}</div><div style="font-size:10.5px;color:var(--textMuted);margin-top:1px">${b.desc.slice(0,65)}…</div></td>
+    <td>${domainChip(b.domain)}</td>
+    <td style="font-size:11.5px">${b.provider}</td>
+    <td style="font-family:var(--mono)">${b.tasks}</td>
+    <td>${passChip(b.passing)}</td>
+    <td style="font-family:var(--mono);font-size:11.5px">${b.p50}s</td>
+    <td style="font-family:var(--mono);font-size:11.5px;color:var(--textDim)">${fmtN(b.runs)}</td>
+    <td>${statusChip(b.status)}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="go('runner',document.querySelector('[data-tab=runner]'))">Run</button></td>
+  </tr>`).join('');
+}
+function filterBM(domain){
+  const filtered = domain ? BENCHMARKS.filter(b=>b.domain===domain) : BENCHMARKS;
+  $('bm-tbody').innerHTML = bmRows(filtered);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DESIGN BENCHMARK
+// ═══════════════════════════════════════════════════════════
+let designStep = 0;
+const DESIGN_STEPS = ['Domain & Goal','Task Design','Scoring Rubric','Grounding','Launch'];
+const DESIGN_DEFAULTS = {
+  domain:'web-search',
+  goal:'Measure quality and faithfulness of web search results returned by AI search APIs for time-sensitive queries',
+  tasks:'100',
+  metric:'Factual accuracy (citation-verified)\nResult freshness (timestamp delta)\nSchema compliance (%)\nP95 latency',
+  rubric:'0-100 scale. Deduct 20pts per hallucinated fact (citation-verified). Deduct 10pts per stale result (>7d). Deduct 15pts for schema deviation. P95 must be <2s or -10pts.',
+  judge:'gpt-4o',
+  ground:'Compare against ground-truth from 5 reference search engines. Manual spot-check on 10% of tasks every 30 days. Automated regression if pass rate drops >3pp.',
+};
+function design(){
+  $('content').innerHTML=`
+  <div class="g2">
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Benchmark Builder</div><span class="chip c-blue">Step ${designStep+1} of ${DESIGN_STEPS.length}</span></div>
+        <div class="card-body">
+          <!-- Steps -->
+          <div style="display:flex;gap:0;margin-bottom:16px">
+            ${DESIGN_STEPS.map((s,i)=>`
+            <div style="flex:1;text-align:center;position:relative">
+              ${i>0?`<div style="position:absolute;left:0;top:14px;width:50%;height:2px;background:${i<=designStep?'var(--accent)':'var(--border)'};z-index:0"></div>`:''}
+              ${i<DESIGN_STEPS.length-1?`<div style="position:absolute;right:0;top:14px;width:50%;height:2px;background:${i<designStep?'var(--accent)':'var(--border)'};z-index:0"></div>`:''}
+              <div style="width:28px;height:28px;border-radius:50%;border:2px solid ${i<designStep?'var(--accent)':i===designStep?'var(--accent)':'var(--border)'};background:${i<designStep?'var(--accent)':i===designStep?'var(--accentBg)':'var(--bg3)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin:0 auto 5px;position:relative;z-index:1;color:${i<=designStep?'var(--accentBright)':'var(--textDim)'}">${i<designStep?'✓':i+1}</div>
+              <div style="font-size:9.5px;color:${i===designStep?'var(--accentBright)':'var(--textDim)'};font-weight:${i===designStep?700:400}">${s}</div>
+            </div>`).join('')}
+          </div>
+          <!-- Form -->
+          <div id="design-form">${designForm()}</div>
+          <div style="display:flex;gap:7px;margin-top:14px">
+            ${designStep>0?`<button class="btn btn-ghost" onclick="designNav(-1)">← Back</button>`:''}
+            <button class="btn btn-ind" onclick="designNav(1)">${designStep===DESIGN_STEPS.length-1?'🚀 Launch Benchmark':'Next →'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Live Preview — Benchmark Spec</div></div>
+        <div class="card-body" style="padding:0">
+          <div class="logbox" style="height:420px;font-size:10.5px;line-height:1.8" id="design-preview">${designPreview()}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function designForm(){
+  if(designStep===0) return `
+    <div style="margin-bottom:10px"><label class="fl">Domain</label>
+      <select class="inp" id="d-domain"><option>web-search</option><option>data-extraction</option><option>reasoning</option><option>code</option><option>communications</option><option>agent-behavior</option></select></div>
+    <div><label class="fl">Benchmark goal (1–2 sentences)</label>
+      <textarea class="inp" id="d-goal" rows="3" style="resize:vertical">${DESIGN_DEFAULTS.goal}</textarea></div>`;
+  if(designStep===1) return `
+    <div style="margin-bottom:10px"><label class="fl">Number of tasks</label>
+      <input class="inp" id="d-tasks" value="${DESIGN_DEFAULTS.tasks}"></div>
+    <div><label class="fl">Metrics to measure (one per line)</label>
+      <textarea class="inp" id="d-metric" rows="5" style="resize:vertical">${DESIGN_DEFAULTS.metric}</textarea></div>`;
+  if(designStep===2) return `
+    <div><label class="fl">Scoring rubric</label>
+      <textarea class="inp" id="d-rubric" rows="6" style="resize:vertical">${DESIGN_DEFAULTS.rubric}</textarea></div>`;
+  if(designStep===3) return `
+    <div style="margin-bottom:10px"><label class="fl">LLM judge model</label>
+      <select class="inp" id="d-judge"><option>gpt-4o</option><option>claude-3-5-sonnet</option><option>gemini-1.5-pro</option></select></div>
+    <div><label class="fl">Grounding strategy</label>
+      <textarea class="inp" id="d-ground" rows="4" style="resize:vertical">${DESIGN_DEFAULTS.ground}</textarea></div>`;
+  if(designStep===4) return `
+    <div style="background:var(--greenBg);border:1px solid var(--greenBorder);border-radius:7px;padding:12px;text-align:center">
+      <div style="font-size:22px;margin-bottom:6px">🎉</div>
+      <div style="font-weight:700;color:var(--greenText);margin-bottom:3px">Benchmark ready to launch</div>
+      <div style="font-size:11.5px;color:var(--textMuted)">First eval run will queue in the Eval Runner automatically.</div>
+    </div>`;
+}
+function designPreview(){
+  return `<span style="color:var(--accentBright)">benchmark:</span>
+  <span style="color:var(--greenText)">id:</span> BM-013
+  <span style="color:var(--greenText)">name:</span> <span style="color:var(--amberText)">"AI Web Search Quality"</span>
+  <span style="color:var(--greenText)">domain:</span> <span style="color:var(--amberText)">"web-search"</span>
+  <span style="color:var(--greenText)">status:</span> draft
+  <span style="color:var(--greenText)">tasks:</span> ${DESIGN_DEFAULTS.tasks}
+  <span style="color:var(--greenText)">metrics:</span>
+    - factual_accuracy   <span style="color:var(--textDim)"># citation-verified, 0-100</span>
+    - result_freshness   <span style="color:var(--textDim)"># timestamp delta (days)</span>
+    - schema_compliance  <span style="color:var(--textDim)"># % matching expected shape</span>
+    - p95_latency        <span style="color:var(--textDim)"># must be &lt; 2.0s</span>
+  <span style="color:var(--greenText)">judge:</span>
+    <span style="color:var(--greenText)">model:</span> ${DESIGN_DEFAULTS.judge}
+    <span style="color:var(--greenText)">prompt:</span> <span style="color:var(--textDim)"># auto-generated from rubric</span>
+  <span style="color:var(--greenText)">grounding:</span>
+    <span style="color:var(--greenText)">strategy:</span> reference_comparison
+    <span style="color:var(--greenText)">sources:</span> 5
+    <span style="color:var(--greenText)">spot_check_pct:</span> 10
+    <span style="color:var(--greenText)">drift_threshold:</span> 3.0
+  <span style="color:var(--greenText)">schedule:</span> continuous
+  <span style="color:var(--greenText)">created_by:</span> JP (Founding Eng.)`;
+}
+function designNav(dir){
+  if(designStep+dir >= DESIGN_STEPS.length){ alert('Benchmark BM-013 launched! Check Eval Runner.'); designStep=0; design(); return; }
+  if(designStep+dir < 0) return;
+  designStep = Math.max(0, Math.min(DESIGN_STEPS.length-1, designStep+dir));
+  design();
+}
+// small style for labels
+const st = document.createElement('style');
+st.textContent = '.fl{font-size:10.5px;font-weight:700;color:var(--textMuted);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px;margin-top:10px}';
+document.head.appendChild(st);
+
+// ═══════════════════════════════════════════════════════════
+// EVAL RUNNER
+// ═══════════════════════════════════════════════════════════
+let runnerTimer = null;
+function runner(){
+  clearInterval(runnerTimer);
+  const c = $('content');
+  c.innerHTML=`
+  <div class="sg sg4">
+    <div class="stat sa"><div class="s-label">Active runs</div><div class="s-val" style="color:var(--accentBright)">3</div></div>
+    <div class="stat sg2c"><div class="s-label">Tasks done (today)</div><div class="s-val" style="color:var(--greenText)" id="r-tasks-done">${fmtN(EVAL_RUNS.reduce((a,r)=>a+r.tasks_done,0))}</div></div>
+    <div class="stat sp"><div class="s-label">Provider calls/hr</div><div class="s-val" style="color:var(--purpleText)" id="r-calls">2.4k</div></div>
+    <div class="stat sam"><div class="s-label">Failures (today)</div><div class="s-val" style="color:var(--amberText)" id="r-fail">${EVAL_RUNS.reduce((a,r)=>a+r.fail,0)}</div></div>
+  </div>
+  <div class="g2">
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><div class="dot dot-pulse" style="background:var(--green)"></div>Live Eval Runs</div>
+          <button class="btn btn-ind btn-sm" onclick="startNewRun()">+ Queue run</button>
+        </div>
+        <div id="run-cards" style="padding:12px;display:flex;flex-direction:column;gap:9px">${runCards()}</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Completed runs (today)</div></div>
+        <div style="overflow-x:auto"><table class="tbl">
+          <thead><tr><th>Run ID</th><th>Benchmark</th><th>Pass</th><th>Fail</th><th>Score</th><th>Duration</th></tr></thead>
+          <tbody>${EVAL_RUNS.filter(r=>r.status==='done').map(r=>`
+          <tr>
+            <td style="font-family:var(--mono);font-size:10.5px">${r.id}</td>
+            <td style="font-size:11.5px">${r.bm}</td>
+            <td style="color:var(--greenText);font-family:var(--mono)">${r.pass}</td>
+            <td style="color:${r.fail>50?'var(--redText)':'var(--amberText)'};font-family:var(--mono)">${r.fail}</td>
+            <td>${passChip(r.pass/(r.pass+r.fail)*100)}</td>
+            <td style="font-family:var(--mono);font-size:11px;color:var(--textDim)">${r.elapsed}</td>
+          </tr>`).join('')}
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Provider health</div></div>
+        <div class="card-body" style="padding:10px">
+          ${PROVIDERS.map(p=>`
+          <div class="prov">
+            <div class="dot" style="background:${p.status==='active'?'var(--green)':'var(--red)'}"></div>
+            <div style="flex:1"><div style="font-weight:700;font-size:12px">${p.name}</div>
+              <div style="font-size:10.5px;color:var(--textDim);font-family:var(--mono)">${p.key} · ${p.rpm} rpm</div></div>
+            <div style="text-align:right;font-size:11px">
+              <div style="color:var(--greenText);font-family:var(--mono)">${fmtN(p.calls_today)} calls</div>
+              <div style="color:var(--textDim)">$${p.cost_today.toFixed(2)}</div>
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Live log stream</div><span class="chip c-green"><div class="dot dot-pulse" style="background:var(--green)"></div>streaming</span></div>
+        <div class="logbox" id="run-log" style="height:230px;font-size:10.5px"></div>
+      </div>
+    </div>
+  </div>`;
+  startRunnerLive();
+}
+function runCards(){
+  return EVAL_RUNS.filter(r=>r.status==='running').map(r=>`
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:11px 13px" id="rcard-${r.id}">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+      <div>
+        <div style="font-size:12.5px;font-weight:700">${r.bm} <span style="font-family:var(--mono);font-size:10px;color:var(--textDim)">${r.id}</span></div>
+        <div style="font-size:11px;color:var(--textMuted)">${BENCHMARKS.find(b=>b.id===r.bm)?.name} · ${r.provider}</div>
+      </div>
+      <span class="chip c-indigo"><span class="spinner"></span>running</span>
+    </div>
+    <div style="margin-bottom:6px">
+      <div class="bar"><div class="bf" style="width:${r.progress}%;background:var(--accent)" id="rb-${r.id}"></div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--textMuted)">
+      <span id="rt-${r.id}">${r.tasks_done}/${r.tasks_total} tasks</span>
+      <span><span style="color:var(--greenText)">${r.pass} pass</span> · <span style="color:var(--redText)">${r.fail} fail</span></span>
+      <span style="font-family:var(--mono)">${r.elapsed}</span>
+    </div>
+  </div>`).join('');
+}
+const LOG_POOL=[
+  id=>`[${id}] task-${Math.floor(Math.random()*200)+1}: PASS (score=${(85+Math.random()*14).toFixed(1)}, lat=${(0.3+Math.random()*2).toFixed(2)}s)`,
+  id=>`[${id}] task-${Math.floor(Math.random()*200)+1}: FAIL — schema mismatch (expected str, got null)`,
+  id=>`[${id}] judge called — gpt-4o (${(0.8+Math.random()*0.6).toFixed(2)}s)`,
+  id=>`[${id}] batch-${Math.floor(Math.random()*20)+1} complete: 10/10 tasks scored`,
+  id=>`[${id}] provider rate-limit: retrying in 1.2s (attempt 1/3)`,
+  id=>`[${id}] checkpoint saved → s3://ob-runs/${id}/checkpoint-${Math.floor(Math.random()*50)}.json`,
+];
+let logTick=0;
+function startRunnerLive(){
+  runnerTimer = setInterval(()=>{
+    // Advance progress
+    EVAL_RUNS.filter(r=>r.status==='running').forEach(r=>{
+      r.progress = Math.min(100, r.progress + Math.random()*3);
+      r.tasks_done = Math.round(r.progress/100*r.tasks_total);
+      if(Math.random()<.15) r.pass++;
+      if(Math.random()<.02) r.fail++;
+      const bar=$(`rb-${r.id}`), txt=$(`rt-${r.id}`);
+      if(bar) bar.style.width=r.progress+'%';
+      if(txt) txt.textContent=`${r.tasks_done}/${r.tasks_total} tasks`;
+    });
+    // Log
+    const log=$('run-log');
+    if(log){
+      const run=EVAL_RUNS.filter(r=>r.status==='running');
+      if(run.length){
+        const r=run[logTick%run.length];
+        const fn=LOG_POOL[Math.floor(Math.random()*LOG_POOL.length)];
+        const ts=new Date().toTimeString().slice(0,8);
+        const line=fn(r.id);
+        const d=document.createElement('div');
+        const color=line.includes('FAIL')||line.includes('rate-limit')?'var(--redText)':line.includes('PASS')?'var(--greenText)':line.includes('judge')?'var(--purpleText)':'var(--textMuted)';
+        d.innerHTML=`<span style="color:var(--textDim)">${ts}</span> <span style="color:${color}">${line}</span>`;
+        log.appendChild(d);
+        log.scrollTop=log.scrollHeight;
+        if(log.children.length>80) log.removeChild(log.firstChild);
+      }
+    }
+    logTick++;
+  },600);
+}
+function startNewRun(){
+  alert('Queued: BM-008 Hallucination Rate — will start in ~5s after current batch completes. Check run log.');
+}
+
+// ═══════════════════════════════════════════════════════════
+// JUDGE
+// ═══════════════════════════════════════════════════════════
+let judgeRunning=false;
+function judge(){
+  $('content').innerHTML=`
+  <div class="g2">
+    <div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Judge Pipeline</div><span class="chip c-purple">GPT-4o judge</span></div>
+        <div class="card-body">
+          <div style="font-size:11px;color:var(--textMuted);margin-bottom:12px">Paste a task + reference + candidate, or use the preset below. The pipeline calls the judge model, extracts a structured verdict, and streams it here.</div>
+          ${JUDGE_TRACE.map(m=>`
+          <div class="judge-msg ${m.role==='system'?'jm-sys':m.role==='task'?'jm-ai':m.role==='reference'?'jm-pass':'jm-fail'}">
+            <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px;opacity:.7">${m.role}</div>
+            <div style="font-size:11.5px;line-height:1.65;font-family:var(--mono)">${m.text}</div>
+          </div>`).join('')}
+          <button class="btn btn-ind" id="judge-btn" onclick="runJudge()" style="margin-top:6px;width:100%">▶ Run Judge</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-header"><div class="card-title">Judge Verdict</div><span id="judge-score-chip" class="chip c-gray">—</span></div>
+        <div class="logbox" id="judge-out" style="height:260px;white-space:pre">Waiting for run…</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Judge stats (today)</div></div>
+        <div class="card-body">
+          ${[
+            ['Judge calls','19,847'],['Avg latency','1.24s'],['Avg score','83.4'],['Pass rate','78.2%'],['Cost (judge)','$48.60'],['Disagreement w/ human','4.1%'],
+          ].map(([l,v])=>`<div class="mrow"><span class="ml">${l}</span><span class="mv">${v}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="card-header"><div class="card-title">Score distribution</div></div>
+        <div class="card-body">
+          ${[['>90','green',62],['>75','green',18],['>50','amber',12],['<50','red',8]].map(([l,c,p])=>`
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:11.5px">
+            <div style="width:35px;color:var(--textMuted)">${l}</div>
+            <div class="bar" style="flex:1"><div class="bf" style="width:${p*4}%;background:var(--${c})"></div></div>
+            <div style="width:30px;font-family:var(--mono);color:var(--textDim)">${p}%</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function runJudge(){
+  if(judgeRunning) return;
+  judgeRunning=true;
+  const btn=$('judge-btn'), out=$('judge-out'), chip=$('judge-score-chip');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Calling GPT-4o judge…';
+  out.textContent='';
+  chip.textContent='…'; chip.className='chip c-gray';
+  let i=0;
+  const t=setInterval(()=>{
+    if(i>=JUDGE_VERDICT.length){ clearInterval(t); judgeRunning=false; btn.disabled=false; btn.textContent='▶ Run Again';
+      chip.textContent='Score 87 · PASS'; chip.className='chip c-green'; return; }
+    out.textContent+=JUDGE_VERDICT[i++];
+    out.scrollTop=out.scrollHeight;
+  },14);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRIFT
+// ═══════════════════════════════════════════════════════════
+function drift(){
+  $('content').innerHTML=`
+  <div class="sg sg4">
+    <div class="stat sam"><div class="s-label">Drift alerts</div><div class="s-val" style="color:var(--amberText)">2</div><div class="s-delta dd">Needs review</div></div>
+    <div class="stat sg2c"><div class="s-label">Stable benchmarks</div><div class="s-val" style="color:var(--greenText)">10</div></div>
+    <div class="stat sa"><div class="s-label">Drift threshold</div><div class="s-val" style="color:var(--accentBright)">3pp</div><div class="s-delta">7-day window</div></div>
+    <div class="stat sb"><div class="s-label">Last drift scan</div><div class="s-val" style="color:var(--blueText);font-size:16px">12m ago</div></div>
+  </div>
+  <!-- Alerts -->
+  <div style="margin-bottom:14px">
+    ${[
+      {bm:'BM-001',name:'Web Scraping Accuracy',from:91.2,to:85.8,delta:-5.4,cause:'Likely: Firecrawl schema v2 rollout changed extraction fields on Nov 30',action:'Re-run with pinned schema version. Flag to Firecrawl eng.'},
+      {bm:'BM-006',name:'LLM Reasoning Consistency',from:76.3,to:68.9,delta:-7.4,cause:'Likely: GPT-4o model update (gpt-4o-2024-11-20) changed behavior on negation tasks',action:'Version-pin eval to previous model. Alert: reasoning drift is statistically significant (p=0.003).'},
+    ].map(a=>`
+    <div class="card" style="border-color:var(--amberBorder);background:var(--amberBg);margin-bottom:10px">
+      <div class="card-header" style="border-color:var(--amberBorder)">
+        <div class="card-title">⚠ Drift: ${a.bm} — ${a.name}</div>
+        <span class="chip c-amber">${a.delta.toFixed(1)}pp in 9 days</span>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;gap:12px;margin-bottom:9px;font-size:12px">
+          <span style="color:var(--textMuted)">Was: <strong style="color:var(--greenText)">${a.from}%</strong></span>
+          <span style="color:var(--textMuted)">Now: <strong style="color:var(--redText)">${a.to}%</strong></span>
+          <span style="color:var(--textMuted)">Delta: <strong style="color:var(--amberText)">${a.delta.toFixed(1)}pp</strong></span>
+        </div>
+        <div style="font-size:11.5px;color:var(--textMuted);margin-bottom:5px"><strong style="color:var(--amberText)">Root cause hypothesis:</strong> ${a.cause}</div>
+        <div style="font-size:11.5px;color:var(--textMuted)"><strong style="color:var(--accentBright)">Recommended action:</strong> ${a.action}</div>
+        <div style="display:flex;gap:7px;margin-top:9px">
+          <button class="btn btn-green btn-sm" onclick="this.textContent='Acknowledged ✓';this.disabled=true">Acknowledge</button>
+          <button class="btn btn-ghost btn-sm" onclick="alert('Creating investigation task…')">Investigate</button>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>
+  <!-- Drift charts -->
+  <div class="g2">
+    ${Object.entries(DRIFT_DATA).map(([bmId, data])=>{
+      const bm=BENCHMARKS.find(b=>b.id===bmId);
+      const delta=(data[data.length-1]-data[0]).toFixed(1);
+      const drifted=Math.abs(parseFloat(delta))>=3;
+      return `<div class="card">
+        <div class="card-header">
+          <div class="card-title">${bmId}: ${bm?.name}</div>
+          <span class="chip ${drifted?'c-amber':'c-green'}">${delta>0?'+':''}${delta}pp</span>
+        </div>
+        <div class="card-body">
+          <canvas id="dc-${bmId}" width="380" height="90"></canvas>
+          <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--textDim);margin-top:4px"><span>Nov 25</span><span>Dec 3</span></div>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="card">
+      <div class="card-header"><div class="card-title">Drift scan settings</div></div>
+      <div class="card-body">
+        ${[['Threshold','3pp drop'],['Window','7-day rolling'],['Scan frequency','Every run + daily full'],['Alert channels','Email + Slack'],['Auto-pause on drift','>8pp drop'],].map(([l,v])=>`<div class="mrow"><span class="ml">${l}</span><span class="mv" style="font-size:11.5px">${v}</span></div>`).join('')}
+        <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="alert('Opening drift config…')">Edit config</button>
+      </div>
+    </div>
+  </div>`;
+  // Draw sparklines
+  setTimeout(()=>{
+    Object.entries(DRIFT_DATA).forEach(([bmId,data])=>{
+      const cv=document.getElementById(`dc-${bmId}`); if(!cv) return;
+      const ctx=cv.getContext('2d');
+      const w=cv.width, h=cv.height;
+      const mn=Math.min(...data)-2, mx=Math.max(...data)+2, rng=mx-mn;
+      const drifted=Math.abs(data[0]-data[data.length-1])>=3;
+      const col=drifted?'#f59e0b':'#22c55e';
+      ctx.clearRect(0,0,w,h);
+      const pts=data.map((v,i)=>({x:(i/(data.length-1))*(w-20)+10,y:h-((v-mn)/rng)*(h-20)-10}));
+      // Fill
+      const gr=ctx.createLinearGradient(0,0,0,h);
+      gr.addColorStop(0,col+'44'); gr.addColorStop(1,col+'00');
+      ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.lineTo(pts[pts.length-1].x,h); ctx.lineTo(pts[0].x,h);
+      ctx.fillStyle=gr; ctx.fill();
+      // Line
+      ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+      ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke();
+      // Dots
+      pts.forEach((p,i)=>{
+        ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fillStyle=i===pts.length-1?col:'transparent';
+        ctx.strokeStyle=col; ctx.lineWidth=1.5;
+        ctx.fill(); ctx.stroke();
+      });
+    });
+  },50);
+}
+
+// ═══════════════════════════════════════════════════════════
+// BEHAVIOR RESEARCH
+// ═══════════════════════════════════════════════════════════
+function behavior(){
+  const models=['gpt4o','claude35','gemini15'];
+  const labels={'gpt4o':'GPT-4o','claude35':'Claude 3.5','gemini15':'Gemini 1.5'};
+  const colors={'gpt4o':'var(--blue)','claude35':'var(--accent)','gemini15':'var(--purple)'};
+  $('content').innerHTML=`
+  <div class="sg sg4">
+    <div class="stat sa"><div class="s-label">Scenarios tested</div><div class="s-val" style="color:var(--accentBright)">6</div></div>
+    <div class="stat sg2c"><div class="s-label">Best overall</div><div class="s-val" style="color:var(--greenText);font-size:16px">Claude 3.5</div></div>
+    <div class="stat sp"><div class="s-label">Largest gap</div><div class="s-val" style="color:var(--purpleText)">23pp</div><div class="s-delta">Hallucination task</div></div>
+    <div class="stat sb"><div class="s-label">Runs in research</div><div class="s-val" style="color:var(--blueText)">18.4k</div></div>
+  </div>
+  <!-- Legend -->
+  <div style="display:flex;gap:12px;margin-bottom:12px">
+    ${models.map(m=>`<span style="display:flex;align-items:center;gap:5px;font-size:11.5px"><span style="width:12px;height:3px;background:${colors[m]};display:inline-block;border-radius:2px"></span>${labels[m]}</span>`).join('')}
+  </div>
+  <!-- Heatmap / comparison -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-header"><div class="card-title">Model × Scenario — Pass rate heatmap</div><span class="chip c-purple">Research output</span></div>
+    <div class="card-body" style="overflow-x:auto">
+      <table class="tbl" style="font-size:11.5px">
+        <thead><tr><th style="width:260px">Scenario</th>${models.map(m=>`<th style="text-align:center">${labels[m]}</th>`).join('')}<th>Gap</th></tr></thead>
+        <tbody>
+        ${BEHAVIOR_DATA.map(row=>{
+          const vals=models.map(m=>row[m]);
+          const best=Math.max(...vals), worst=Math.min(...vals);
+          return `<tr>
+            <td>
+              <div style="font-weight:600;margin-bottom:2px">${row.scenario}</div>
+              <div style="font-size:10.5px;color:var(--textMuted)">${row.desc}</div>
+            </td>
+            ${models.map(m=>{
+              const v=row[m];
+              const bg=v>=85?'rgba(34,197,94,.18)':v>=70?'rgba(245,158,11,.12)':'rgba(239,68,68,.12)';
+              const col=v>=85?'var(--greenText)':v>=70?'var(--amberText)':'var(--redText)';
+              return `<td style="text-align:center"><div style="background:${bg};border-radius:5px;padding:4px 8px;display:inline-block;font-family:var(--mono);font-weight:700;color:${col}">${v}</div></td>`;
+            }).join('')}
+            <td style="font-family:var(--mono);font-size:11.5px;color:var(--amberText)">${best-worst}pp</td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <!-- Avg bars -->
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Average score by model</div></div>
+      <div class="card-body">
+        ${models.map(m=>{
+          const avg=Math.round(BEHAVIOR_DATA.reduce((a,r)=>a+r[m],0)/BEHAVIOR_DATA.length);
+          return `<div style="margin-bottom:11px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+              <span style="font-weight:600">${labels[m]}</span>
+              <span style="font-family:var(--mono);color:${colors[m]}">${avg}</span>
+            </div>
+            <div class="bar"><div class="bf" style="width:${avg}%;background:${colors[m]}"></div></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Key findings</div></div>
+      <div class="card-body">
+        ${[
+          {icon:'🔵',text:'Claude 3.5 leads on self-correction (+15pp vs GPT-4o) and hallucination control (+16pp vs Gemini 1.5)'},
+          {icon:'🟡',text:'GPT-4o wins on instruction following precision (91) — tightest variance across runs'},
+          {icon:'🟣',text:'Gemini 1.5 underperforms on ambiguous tool selection — agents routing through it mis-pick 39% of the time'},
+          {icon:'⚠',text:'All models degrade >12pp under context window pressure — largest source of agent failure in production'},
+        ].map(f=>`
+        <div style="display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+          <span style="flex-shrink:0">${f.icon}</span>
+          <span style="color:var(--textMuted);line-height:1.6">${f.text}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════════════
+function leaderboard(){
+  const cols=['web_scraping','rag','reasoning','code','trust'];
+  const colLabels={'web_scraping':'Web Scraping','rag':'RAG','reasoning':'Reasoning','code':'Code Gen','trust':'Trust'};
+  $('content').innerHTML=`
+  <div class="sg sg4" style="margin-bottom:16px">
+    <div class="stat sa"><div class="s-label">Models ranked</div><div class="s-val" style="color:var(--accentBright)">5</div></div>
+    <div class="stat sg2c"><div class="s-label">Leader</div><div class="s-val" style="font-size:14px;color:var(--greenText)">claude-3-5-sonnet</div></div>
+    <div class="stat sp"><div class="s-label">Benchmarks used</div><div class="s-val" style="color:var(--purpleText)">6</div></div>
+    <div class="stat sam"><div class="s-label">Last updated</div><div class="s-val" style="font-size:14px;color:var(--amberText)">2h ago</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Model Leaderboard — All domains</div>
+      <div style="display:flex;gap:5px">
+        <span class="chip c-green">Reproducible</span>
+        <span class="chip c-indigo">Open benchmarks</span>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>Model</th><th>Org</th><th>Overall</th>${cols.map(c=>`<th>${colLabels[c]}</th>`).join('')}<th>vs #1</th></tr></thead>
+        <tbody>
+          ${LEADERBOARD.map((m,i)=>`
+          <tr style="${i===0?'background:rgba(99,102,241,.05)':''}">
+            <td style="font-weight:800;font-size:14px;font-family:var(--mono);color:${i===0?'var(--amberText)':'var(--textDim)'}">${i===0?'🏆':m.rank}</td>
+            <td>
+              <div style="font-weight:700;font-family:var(--mono);font-size:11.5px">${m.name}</div>
+            </td>
+            <td style="font-size:11.5px;color:var(--textMuted)">${m.org}</td>
+            <td>${ring(m.overall,m.overall>=87?'var(--accent)':m.overall>=80?'var(--blue)':'var(--textDim)',50,5)}</td>
+            ${cols.map(c=>{
+              const v=m[c];
+              const col=v>=90?'var(--greenText)':v>=80?'var(--blueText)':v>=70?'var(--amberText)':'var(--redText)';
+              return `<td style="font-family:var(--mono);font-weight:700;color:${col}">${v}</td>`;
+            }).join('')}
+            <td style="font-family:var(--mono);font-size:11.5px;color:${m.delta===0?'var(--amberText)':'var(--redText)'}">${m.delta===0?'—':m.delta.toFixed(1)+'pp'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Why this leaderboard is trusted</div></div>
+      <div class="card-body">
+        ${[
+          {icon:'🔒',t:'Reproducible',d:'Every run uses pinned task seeds, deterministic sampling, and version-locked provider APIs'},
+          {icon:'🌍',t:'Open & independent',d:'No model provider funds the benchmarks. All task sets and scoring rubrics are public'},
+          {icon:'📡',t:'Continuous',d:'Runs every 6 hours automatically. Models are re-ranked on each run, not cached'},
+          {icon:'🧑‍⚖️',t:'LLM-as-judge + human spot-check',d:'10% of tasks are spot-checked by humans monthly to validate judge calibration'},
+        ].map(r=>`
+        <div style="display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:16px">${r.icon}</span>
+          <div><div style="font-size:12px;font-weight:700;margin-bottom:2px">${r.t}</div><div style="font-size:11.5px;color:var(--textMuted);line-height:1.6">${r.d}</div></div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Recent rank changes</div></div>
+      <div class="card-body">
+        ${[
+          {m:'gpt-4o-2024-11-20',change:'-0.8pp overall (reasoning drift)',color:'var(--amberText)',ago:'2d ago'},
+          {m:'gemini-1.5-pro-002',change:'↑ +1.2pp web scraping (new extractor)',color:'var(--greenText)',ago:'3d ago'},
+          {m:'claude-3-5-sonnet',change:'Stable — no change detected',color:'var(--textDim)',ago:'7d ago'},
+          {m:'gpt-4o-mini',change:'-1.1pp trust (hallucination regression)',color:'var(--redText)',ago:'4d ago'},
+        ].map(r=>`
+        <div class="tl-item">
+          <div class="tl-dot" style="background:${r.color}"></div>
+          <div>
+            <div style="font-size:11.5px;font-weight:600;font-family:var(--mono)">${r.m}</div>
+            <div style="font-size:11px;color:${r.color}">${r.change}</div>
+            <div style="font-size:10px;color:var(--textDim)">${r.ago}</div>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════
+registry();
+</script>
+</body>
+</html>
